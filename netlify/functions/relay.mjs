@@ -90,7 +90,7 @@ function corsHeaders(extra = {}) {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers":
-      "Content-Type, X-Room-Id, X-Room-Pin, X-Frame-Width, X-Frame-Height, X-Original-Width, X-Original-Height, X-Captured-At",
+      "Content-Type, X-Room-Id, X-Room-Pin, X-Device-Key, X-Frame-Width, X-Frame-Height, X-Original-Width, X-Original-Height, X-Captured-At",
     "Cache-Control": "no-store, no-cache, must-revalidate",
     ...extra,
   };
@@ -153,15 +153,25 @@ async function readJsonSafe(store, key) {
   }
 }
 
-async function authenticateBroadcaster(store, roomId, pin, now) {
+function hashDeviceKey(deviceKey) {
+  if (!deviceKey || typeof deviceKey !== "string" || deviceKey.trim().length < 8) return null;
+  return crypto
+    .createHash("sha256")
+    .update(`asepfreeafk:dev:v1:${deviceKey.trim()}`)
+    .digest("hex");
+}
+
+async function authenticateBroadcaster(store, roomId, pin, deviceKey, now) {
   const keys = keysFor(roomId);
   const incomingHash = hashPin(roomId, pin);
+  const incomingDevHash = hashDeviceKey(deviceKey);
   const meta = await readJsonSafe(store, keys.meta);
 
   if (!meta || !meta.pinHash || now - (meta.lastPushAt || 0) > ROOM_TTL_MS) {
     const newMeta = {
       roomId,
       pinHash: incomingHash,
+      deviceKeyHash: incomingDevHash,
       createdAt: now,
       lastPushAt: now,
     };
@@ -169,8 +179,26 @@ async function authenticateBroadcaster(store, roomId, pin, now) {
     return { ok: true, meta: newMeta };
   }
 
-  if (!safeHashEqual(meta.pinHash, incomingHash)) {
-    return { ok: false, error: "PIN ruangan tidak cocok dengan perangkat yang terdaftar" };
+  const pinMatches = safeHashEqual(meta.pinHash, incomingHash);
+  const sameOwnerDevice =
+    Boolean(meta.deviceKeyHash) &&
+    Boolean(incomingDevHash) &&
+    safeHashEqual(meta.deviceKeyHash, incomingDevHash);
+
+  if (!pinMatches && !sameOwnerDevice) {
+    return {
+      ok: false,
+      error: "Kode room sedang dipakai perangkat lain. Ganti kode room atau samakan password-nya.",
+    };
+  }
+
+  // Same owner phone updating custom password -> immediately adopt new password
+  if (sameOwnerDevice && !pinMatches) {
+    meta.pinHash = incomingHash;
+  }
+  // Bind deviceKeyHash if room was created before v1.1
+  if (!meta.deviceKeyHash && incomingDevHash) {
+    meta.deviceKeyHash = incomingDevHash;
   }
 
   meta.lastPushAt = now;
@@ -193,7 +221,7 @@ async function authenticateViewer(store, roomId, pin) {
     return {
       ok: false,
       status: 403,
-      error: "PIN akses salah. Periksa kembali kode dan PIN di aplikasi Asepfreeafk.",
+      error: "Password atau PIN salah. Periksa kembali di aplikasi Asepfreeafk.",
     };
   }
   return { ok: true, meta };
@@ -287,7 +315,8 @@ export async function handleRelayRequest(req) {
         return jsonResponse({ ok: false, error: "Header X-Room-Id dan X-Room-Pin wajib diisi" }, 400);
       }
 
-      const auth = await authenticateBroadcaster(store, roomId, pin, now);
+      const deviceKey = req.headers.get("x-device-key") || "";
+      const auth = await authenticateBroadcaster(store, roomId, pin, deviceKey, now);
       if (!auth.ok) {
         return jsonResponse({ ok: false, error: auth.error }, 403);
       }
@@ -353,7 +382,8 @@ export async function handleRelayRequest(req) {
         return jsonResponse({ ok: false, error: "Header X-Room-Id dan X-Room-Pin wajib diisi" }, 400);
       }
 
-      const auth = await authenticateBroadcaster(store, roomId, pin, now);
+      const deviceKey = req.headers.get("x-device-key") || "";
+      const auth = await authenticateBroadcaster(store, roomId, pin, deviceKey, now);
       if (!auth.ok) {
         return jsonResponse({ ok: false, error: auth.error }, 403);
       }
@@ -412,7 +442,8 @@ export async function handleRelayRequest(req) {
         return jsonResponse({ ok: false, error: "Header X-Room-Id dan X-Room-Pin wajib diisi" }, 400);
       }
 
-      const auth = await authenticateBroadcaster(store, roomId, pin, now);
+      const deviceKey = req.headers.get("x-device-key") || "";
+      const auth = await authenticateBroadcaster(store, roomId, pin, deviceKey, now);
       if (!auth.ok) {
         return jsonResponse({ ok: false, error: auth.error }, 403);
       }

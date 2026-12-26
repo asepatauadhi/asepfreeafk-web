@@ -18,10 +18,11 @@ async function call(path, opts = {}) {
   console.log("PASS 1: GET /api/health");
 }
 
-const ROOM = "AFK-TEST01";
-const PIN = "482910";
+const ROOM = "ASEP-R8";
+const PIN = "rahasia123";
+const DEV_KEY = "dev-olive-unique-key-999111";
 
-// 2. Broadcaster pushes telemetry (registers room + PIN)
+// 2. Broadcaster pushes telemetry (registers custom room + password + deviceKey)
 {
   const res = await call("/api/push/telemetry", {
     method: "POST",
@@ -29,6 +30,7 @@ const PIN = "482910";
       "Content-Type": "application/json",
       "X-Room-Id": ROOM,
       "X-Room-Pin": PIN,
+      "X-Device-Key": DEV_KEY,
     },
     body: JSON.stringify({
       deviceName: "Redmi Note 12",
@@ -187,4 +189,49 @@ const PIN = "482910";
   console.log("PASS 8: Command ACK roundtrip & passive mode verified");
 }
 
-console.log("\nALL 8 RELAY TESTS PASSED!");
+// 9. Same owner device updates custom password on SAME room; other device rejected
+{
+  const NEW_PW = "baruku2026";
+  // Attacker device with different device key & wrong password -> rejected 403
+  const hijackRes = await call("/api/push/telemetry", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Room-Id": ROOM,
+      "X-Room-Pin": "wrongpw",
+      "X-Device-Key": "other-phone-key-000000",
+    },
+    body: JSON.stringify({ deviceName: "Hacker" }),
+  });
+  assert.equal(hijackRes.status, 403);
+
+  // Same owner phone updates password -> succeeds 200
+  const ownerRes = await call("/api/push/telemetry", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Room-Id": ROOM,
+      "X-Room-Pin": NEW_PW,
+      "X-Device-Key": DEV_KEY,
+    },
+    body: JSON.stringify({ deviceName: "Redmi 8", batteryLevel: 80, batteryTempC: 33.8 }),
+  });
+  assert.equal(ownerRes.status, 200);
+
+  // Old password no longer works for viewer (403)
+  const oldViewer = await call(`/api/view/state?room=${ROOM}`, {
+    method: "GET",
+    headers: { "X-Room-Pin": PIN },
+  });
+  assert.equal(oldViewer.status, 403);
+
+  // New custom password works for viewer (200)
+  const newViewer = await call(`/api/view/state?room=${ROOM}`, {
+    method: "GET",
+    headers: { "X-Room-Pin": NEW_PW },
+  });
+  assert.equal(newViewer.status, 200);
+  console.log("PASS 9: Custom password update by owner device + hijack protection verified");
+}
+
+console.log("\nALL 9 RELAY TESTS PASSED!");

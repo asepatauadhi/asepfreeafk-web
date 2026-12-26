@@ -3,335 +3,313 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0B0D10" />
-  <title>Asepfreeafk — Konsol Pantau AFK</title>
+  <meta name="theme-color" content="#000000" />
+  <title>Asepfreeafk — Pantau HP AFK</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <div id="app" class="app-shell">
-    <!-- Top Header -->
+    <!-- Minimal iOS Top Bar -->
     <header class="topbar">
       <div class="topbar-inner">
         <div class="brand">
           <div class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="6" y="2" width="12" height="20" rx="2.5"></rect>
-              <path d="M10 18h4"></path>
-              <path d="M9.5 10.5l2 2 3.5-3.5"></path>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v10"></path>
+              <path d="M18.4 6.6a9 9 0 1 1-12.77.04"></path>
             </svg>
           </div>
-          <div class="brand-text">
-            <span class="brand-name">Asepfreeafk</span>
-            <span class="brand-sub">Pantau Layar &amp; Thermal Root</span>
-          </div>
+          <span class="brand-name">Asepfreeafk</span>
         </div>
 
         <div class="topbar-actions">
           <div id="connBadge" class="status-pill status-idle" aria-live="polite">
             <span class="status-dot"></span>
-            <span id="connLabel">Belum terhubung</span>
+            <span id="connLabel">Siaga</span>
           </div>
           <button id="btnSoundToggle" class="icon-btn" type="button" title="Suara peringatan" aria-label="Suara peringatan" aria-pressed="true">
-            <svg id="iconSoundOn" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <svg id="iconSoundOn" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
               <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
             </svg>
-            <svg id="iconSoundOff" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <svg id="iconSoundOff" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
               <line x1="23" y1="9" x2="17" y2="15"></line>
               <line x1="17" y1="9" x2="23" y2="15"></line>
             </svg>
           </button>
-          <button id="btnDisconnect" class="btn-quiet hidden" type="button">Putuskan</button>
+          <button id="btnDisconnect" class="btn-ghost hidden" type="button">Keluar</button>
         </div>
       </div>
     </header>
 
-    <!-- Connect View -->
+    <!-- Simple iOS Login Screen -->
     <main id="connectView" class="connect-view">
-      <section class="connect-card">
+      <section class="ios-card connect-card reveal">
         <div class="connect-head">
-          <h1>Hubungkan ke HP AFK</h1>
-          <p>Masukkan kode ruangan dan PIN dari menu Pantau Web di aplikasi Asepfreeafk untuk memantau layar, suhu, baterai, serta mengontrol perangkat dari jarak jauh.</p>
+          <h1>Pantau HP AFK</h1>
+          <p>Masukkan Kode Room dan Password dari aplikasi Asepfreeafk. Login akan tersimpan otomatis di HP ini.</p>
         </div>
 
         <form id="connectForm" class="connect-form" novalidate>
           <div class="field-group">
-            <label for="inputRoom">Kode Ruangan</label>
-            <input id="inputRoom" name="room" type="text" autocomplete="off" spellcheck="false" placeholder="Contoh: AFK-7K92" required />
+            <label for="inputRoom">Kode Room</label>
+            <input id="inputRoom" name="room" type="text" autocomplete="off" spellcheck="false" placeholder="Contoh: ASEP-R8" required />
           </div>
 
           <div class="field-group">
-            <label for="inputPin">PIN Akses</label>
-            <input id="inputPin" name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="6 digit PIN dari aplikasi" required />
-          </div>
-
-          <div id="connectError" class="inline-error hidden" role="alert"></div>
-
-          <button id="btnConnect" class="btn-primary btn-full" type="submit">
-            <span>Mulai Pantau Perangkat</span>
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-              <polyline points="12 5 19 12 12 19"></polyline>
-            </svg>
-          </button>
-        </form>
-
-        <div class="connect-meta">
-          <div class="meta-row">
-            <span class="meta-label">Alamat Server Relay</span>
-            <code id="relayOriginLabel" class="mono-tag"></code>
-          </div>
-          <p class="helper-note">Salin alamat di atas ke kolom Server URL di aplikasi Android Asepfreeafk, atau gunakan tombol Salin Link Pantau di aplikasi agar langsung terisi otomatis.</p>
-        </div>
-      </section>
-    </main>
-
-    <!-- Live Monitor View -->
-    <main id="monitorView" class="monitor-view hidden">
-      <!-- Alert Strip -->
-      <div id="alertContainer" class="alert-stack hidden" role="alert"></div>
-
-      <!-- Device Summary Strip -->
-      <section class="device-strip">
-        <div class="device-identity">
-          <div class="device-title-row">
-            <h1 id="deviceNameLabel">Menunggu data perangkat</h1>
-            <span id="roomTag" class="mono-tag"></span>
-          </div>
-          <div class="device-sub-row">
-            <span id="targetGameLabel">Game target belum dipilih</span>
-            <span class="sep-dot" aria-hidden="true"></span>
-            <span id="uptimeLabel" class="tabular">AFK 00:00:00</span>
-            <span class="sep-dot" aria-hidden="true"></span>
-            <span id="lastSeenLabel" class="tabular">Belum ada ping</span>
-          </div>
-        </div>
-        <div class="device-badges">
-          <span id="screenStateTag" class="state-chip">Layar --</span>
-          <span id="bypassStateTag" class="state-chip">Bypass --</span>
-        </div>
-      </section>
-
-      <!-- Main Split Workspace -->
-      <div class="workspace-grid">
-        <!-- Left Column: Live Screen Viewport -->
-        <section class="panel screen-panel">
-          <div class="panel-header">
-            <div>
-              <h2>Layar Langsung</h2>
-              <p id="frameMetaLabel" class="panel-sub tabular">Menunggu tangkapan layar dari HP...</p>
-            </div>
-            <div class="stream-controls">
-              <button id="btnLiveToggle" class="btn-chip active" type="button" aria-pressed="true">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                </svg>
-                <span id="liveToggleText">Live aktif</span>
-              </button>
-              <button id="btnSnapshot" class="btn-chip" type="button">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="23 4 23 10 17 10"></polyline>
-                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-                </svg>
-                <span>Segarkan</span>
-              </button>
-              <button id="btnTapMode" class="btn-chip" type="button" aria-pressed="false">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <label for="inputPin">Password / PIN</label>
+            <div class="input-wrap">
+              <input id="inputPin" name="pin" type="password" autocomplete="off" placeholder="Password yang kamu buat di aplikasi" required />
+              <button id="btnTogglePw" class="eye-btn" type="button" aria-label="Lihat atau sembunyikan password">
+                <svg id="iconEyeOpen" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                   <circle cx="12" cy="12" r="3"></circle>
-                  <path d="M12 2v4"></path>
-                  <path d="M12 18v4"></path>
-                  <path d="M4.93 4.93l2.83 2.83"></path>
-                  <path d="M16.24 16.24l2.83 2.83"></path>
-                  <path d="M2 12h4"></path>
-                  <path d="M18 12h4"></path>
                 </svg>
-                <span>Sentuh layar</span>
-              </button>
-              <button id="btnFullscreen" class="btn-chip" type="button" title="Layar penuh" aria-label="Layar penuh">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="15 3 21 3 21 9"></polyline>
-                  <polyline points="9 21 3 21 3 15"></polyline>
-                  <line x1="21" y1="3" x2="14" y2="10"></line>
-                  <line x1="3" y1="21" x2="10" y2="14"></line>
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <div id="blackFrameHint" class="hint-banner hidden">
-            <div>
-              <strong>Layar terbaca hitam saat Panel Off</strong>
-              <p>ROM perangkat ini menghentikan komposisi layar saat mode Panel Off aktif. Pindah ke mode Backlight 0 agar pantauan layar terlihat jelas sambil tetap hemat daya.</p>
-            </div>
-            <button id="btnSwitchBacklight" class="btn-secondary" type="button">Ganti ke Backlight 0</button>
-          </div>
-
-          <div id="screenStage" class="screen-stage">
-            <div id="screenEmpty" class="screen-empty">
-              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="5" y="2" width="14" height="20" rx="2"></rect>
-                <line x1="12" y1="18" x2="12.01" y2="18"></line>
-              </svg>
-              <p id="screenEmptyText">Menghubungkan stream layar dari HP AFK...</p>
-            </div>
-            <img id="liveFrameImg" class="live-frame hidden" alt="Tangkapan layar perangkat AFK" draggable="false" />
-            <div id="tapOverlay" class="tap-overlay hidden" aria-hidden="true"></div>
-          </div>
-
-          <div class="screen-footer">
-            <span id="tapHelperLabel" class="helper-inline">Aktifkan "Sentuh layar" lalu klik titik mana saja pada gambar untuk mengirim tap root ke HP.</span>
-            <div class="quick-nav-keys">
-              <button class="btn-key" type="button" data-key="4" title="Tombol Kembali (Back)">Kembali</button>
-              <button class="btn-key" type="button" data-key="3" title="Tombol Beranda (Home)">Beranda</button>
-              <button class="btn-key" type="button" id="btnSwipeUp" title="Geser ringan anti-idle">Geser Layar</button>
-            </div>
-          </div>
-        </section>
-
-        <!-- Right Column: Telemetry, Controls, Chart & Log -->
-        <div class="side-stack">
-          <!-- Telemetry Grid -->
-          <section class="stats-grid" aria-label="Telemetri perangkat">
-            <article class="stat-card">
-              <span class="stat-label">Suhu Baterai</span>
-              <div class="stat-value-row">
-                <span id="valBattTemp" class="stat-value tabular">--.-°C</span>
-              </div>
-              <span id="subBattTemp" class="stat-sub">Batas aman --°C</span>
-            </article>
-
-            <article class="stat-card">
-              <span class="stat-label">Suhu CPU / SoC</span>
-              <div class="stat-value-row">
-                <span id="valCpuTemp" class="stat-value tabular">--.-°C</span>
-              </div>
-              <span id="subCpuCap" class="stat-sub">Batas CPU --%</span>
-            </article>
-
-            <article class="stat-card">
-              <span class="stat-label">Baterai</span>
-              <div class="stat-value-row">
-                <span id="valBattery" class="stat-value tabular">--%</span>
-              </div>
-              <span id="subBattery" class="stat-sub">Status --</span>
-            </article>
-
-            <article class="stat-card">
-              <span class="stat-label">Profil Grafis &amp; RAM</span>
-              <div class="stat-value-row">
-                <span id="valGraphics" class="stat-value tabular">--% · --Hz</span>
-              </div>
-              <span id="subMemory" class="stat-sub">RAM terpakai --%</span>
-            </article>
-          </section>
-
-          <!-- Remote Controls -->
-          <section class="panel control-panel">
-            <div class="panel-header compact">
-              <h2>Kontrol Jarak Jauh</h2>
-              <span class="panel-sub">Dieksekusi langsung lewat akses root</span>
-            </div>
-
-            <div class="control-grid">
-              <button id="btnCmdScreenOff" class="ctrl-btn" type="button">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <svg id="iconEyeClosed" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
                   <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
                   <line x1="1" y1="1" x2="23" y2="23"></line>
                 </svg>
-                <span>Matikan Layar</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="connectError" class="inline-error hidden" role="alert"></div>
+
+          <button id="btnConnect" class="btn-ios-blue btn-full" type="submit">
+            <span>Masuk &amp; Pantau</span>
+          </button>
+        </form>
+
+        <div class="connect-footer">
+          <div class="origin-pill">
+            <span class="origin-label">Alamat web untuk aplikasi</span>
+            <code id="relayOriginLabel" class="origin-val"></code>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Simplified iOS Monitor Screen -->
+    <main id="monitorView" class="monitor-view hidden">
+      <!-- Conditional Alert Stack -->
+      <div id="alertContainer" class="alert-stack hidden" role="alert"></div>
+
+      <!-- Compact Device Header -->
+      <section class="device-header reveal">
+        <div class="device-main">
+          <h1 id="deviceNameLabel">Menghubungkan...</h1>
+          <p id="deviceSubLabel" class="device-sub tabular">Menunggu data dari HP AFK</p>
+        </div>
+        <span id="roomTag" class="room-chip tabular"></span>
+      </section>
+
+      <!-- 3 Super Simple Health Pills -->
+      <section class="health-grid reveal" aria-label="Kondisi HP">
+        <article class="ios-card health-card">
+          <span class="health-label">Suhu HP</span>
+          <strong id="valBattTemp" class="health-val tabular">--.-°C</strong>
+          <span id="badgeTemp" class="health-badge">Membaca</span>
+        </article>
+
+        <article class="ios-card health-card">
+          <span class="health-label">Baterai</span>
+          <strong id="valBattery" class="health-val tabular">--%</strong>
+          <span id="badgeBattery" class="health-badge">Siaga</span>
+        </article>
+
+        <article class="ios-card health-card">
+          <span class="health-label">Layar &amp; AFK</span>
+          <strong id="valScreenStatus" class="health-val">Siaga</strong>
+          <span id="uptimeLabel" class="health-badge tabular">00:00:00</span>
+        </article>
+      </section>
+
+      <!-- Main Split (Single Column on Mobile, Clean Split on Desktop) -->
+      <div class="main-grid">
+        <!-- Hero: Live Screen Card -->
+        <section class="ios-card screen-card reveal">
+          <div class="card-head">
+            <div>
+              <h2>Layar Langsung</h2>
+              <p id="frameMetaLabel" class="card-sub tabular">Menunggu gambar dari HP...</p>
+            </div>
+            <button id="btnFullscreen" class="icon-btn-sm" type="button" title="Layar penuh" aria-label="Layar penuh">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <polyline points="9 21 3 21 3 15"></polyline>
+                <line x1="21" y1="3" x2="14" y2="10"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Stream Action Pills -->
+          <div class="pill-bar">
+            <button id="btnLiveToggle" class="pill-btn active" type="button" aria-pressed="true">
+              <span class="live-dot"></span>
+              <span id="liveToggleText">Live</span>
+            </button>
+            <button id="btnSnapshot" class="pill-btn" type="button">Segarkan</button>
+            <button id="btnTapMode" class="pill-btn" type="button" aria-pressed="false">Sentuh Layar</button>
+          </div>
+
+          <div id="blackFrameHint" class="hint-box hidden">
+            <div>
+              <strong>Layar terbaca hitam saat Mati Total</strong>
+              <p>Pindah ke mode Layar Gelap agar pantauan terlihat jelas.</p>
+            </div>
+            <button id="btnSwitchBacklight" class="btn-ios-sm" type="button">Ganti Mode</button>
+          </div>
+
+          <div id="screenStage" class="screen-stage">
+            <div id="screenEmpty" class="screen-empty">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="6" y="2" width="12" height="20" rx="2.5"></rect>
+                <line x1="12" y1="18" x2="12.01" y2="18"></line>
+              </svg>
+              <p>Menunggu layar dari HP AFK...</p>
+            </div>
+            <img id="liveFrameImg" class="live-frame hidden" alt="Layar HP AFK" draggable="false" />
+            <div id="tapOverlay" class="tap-overlay hidden" aria-hidden="true"></div>
+          </div>
+
+          <p id="tapHelperLabel" class="helper-caption">Ketuk "Sentuh Layar" kalau ingin menekan tombol di layar game dari sini.</p>
+        </section>
+
+        <!-- Right Column: 4 Simple Controls + Collapsible Details -->
+        <div class="controls-stack">
+          <section class="ios-card controls-card reveal">
+            <div class="card-head compact">
+              <h2>Kontrol Cepat</h2>
+            </div>
+
+            <div class="quick-actions">
+              <button id="btnCmdToggleScreen" class="ios-action-btn" type="button">
+                <span class="action-icon blue">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                  </svg>
+                </span>
+                <span class="action-text">
+                  <strong id="labelToggleScreen">Matikan Layar</strong>
+                  <small id="subToggleScreen">Gelapkan layar HP</small>
+                </span>
               </button>
 
-              <button id="btnCmdScreenOn" class="ctrl-btn" type="button">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="5"></circle>
-                  <line x1="12" y1="1" x2="12" y2="3"></line>
-                  <line x1="12" y1="21" x2="12" y2="23"></line>
-                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-                  <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-                  <line x1="1" y1="12" x2="3" y2="12"></line>
-                  <line x1="21" y1="12" x2="23" y2="12"></line>
-                </svg>
-                <span>Nyalakan Layar</span>
+              <button id="btnCmdBypass" class="ios-action-btn" type="button">
+                <span class="action-icon green">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                  </svg>
+                </span>
+                <span class="action-text">
+                  <strong id="labelCmdBypass">Tahan Cas (Bypass)</strong>
+                  <small id="subCmdBypass">Jaga baterai tetap adem</small>
+                </span>
               </button>
 
-              <button id="btnCmdBypass" class="ctrl-btn" type="button">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-                </svg>
-                <span id="labelCmdBypass">Toggle Bypass Cas</span>
+              <button id="btnCmdRelaunch" class="ios-action-btn" type="button">
+                <span class="action-icon orange">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="1 4 1 10 7 10"></polyline>
+                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                  </svg>
+                </span>
+                <span class="action-text">
+                  <strong>Buka Ulang Game</strong>
+                  <small>Jika game tiba-tiba keluar</small>
+                </span>
               </button>
 
-              <button id="btnCmdCool" class="ctrl-btn" type="button">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path>
-                </svg>
-                <span>Dinginkan Ekstrem</span>
-              </button>
-
-              <button id="btnCmdRelaunch" class="ctrl-btn" type="button">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="1 4 1 10 7 10"></polyline>
-                  <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
-                </svg>
-                <span>Buka Ulang Game</span>
-              </button>
-
-              <button id="btnCmdStopAfk" class="ctrl-btn ctrl-danger" type="button">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="6" y="6" width="12" height="12" rx="1.5"></rect>
-                </svg>
-                <span>Hentikan AFK</span>
+              <button id="btnCmdStopAfk" class="ios-action-btn danger" type="button">
+                <span class="action-icon red">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+                  </svg>
+                </span>
+                <span class="action-text">
+                  <strong>Berhenti AFK</strong>
+                  <small>Kembalikan HP normal</small>
+                </span>
               </button>
             </div>
           </section>
 
-          <!-- Telemetry History Chart -->
-          <section class="panel chart-panel">
-            <div class="panel-header compact">
-              <h2>Tren Suhu &amp; Baterai</h2>
-              <div class="chart-legend">
-                <span class="legend-item"><i class="dot-temp"></i>Suhu (°C)</span>
-                <span class="legend-item"><i class="dot-batt"></i>Baterai (%)</span>
+          <!-- Collapsible More Details (Keeps UI super clean!) -->
+          <section class="ios-card details-card reveal">
+            <button id="btnToggleDetails" class="accordion-trigger" type="button" aria-expanded="false">
+              <span>Detail, Navigasi &amp; Grafik Suhu</span>
+              <svg id="chevronDetails" class="chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+
+            <div id="detailsBody" class="accordion-body hidden">
+              <!-- Extra Nav Keys -->
+              <div class="detail-section">
+                <span class="detail-label">Tombol Tambahan HP</span>
+                <div class="extra-keys">
+                  <button class="key-pill" type="button" data-key="4">Kembali</button>
+                  <button class="key-pill" type="button" data-key="3">Beranda</button>
+                  <button class="key-pill" type="button" id="btnSwipeUp">Geser Layar</button>
+                  <button class="key-pill" type="button" id="btnCmdCool">Dingin Ekstrem</button>
+                </div>
+              </div>
+
+              <!-- Compact Hardware Info -->
+              <div class="detail-section">
+                <span class="detail-label">Info Perangkat</span>
+                <div class="info-list">
+                  <div class="info-row"><span>Suhu CPU / SoC</span><strong id="valCpuTemp" class="tabular">--.-°C</strong></div>
+                  <div class="info-row"><span>Grafis &amp; Layar</span><strong id="valGraphics" class="tabular">--% · --Hz</strong></div>
+                  <div class="info-row"><span>RAM Terpakai</span><strong id="valMemory" class="tabular">--%</strong></div>
+                </div>
+              </div>
+
+              <!-- Smooth Thermal Chart -->
+              <div class="detail-section">
+                <div class="chart-head">
+                  <span class="detail-label">Grafik Suhu &amp; Baterai</span>
+                  <div class="chart-legend">
+                    <span><i class="dot-orange"></i>Suhu</span>
+                    <span><i class="dot-green"></i>Baterai</span>
+                  </div>
+                </div>
+                <div class="chart-wrap">
+                  <canvas id="telemetryChart" height="140"></canvas>
+                </div>
+              </div>
+
+              <!-- Recent Events -->
+              <div class="detail-section">
+                <span class="detail-label">Catatan Terakhir</span>
+                <ul id="eventLogList" class="event-log">
+                  <li class="event-empty">Belum ada aktivitas.</li>
+                </ul>
               </div>
             </div>
-            <div class="chart-wrap">
-              <canvas id="telemetryChart" height="160"></canvas>
-            </div>
-          </section>
-
-          <!-- Activity & Command Log -->
-          <section class="panel log-panel">
-            <div class="panel-header compact">
-              <h2>Riwayat Aktivitas</h2>
-              <span id="ackCountLabel" class="panel-sub tabular">0 peristiwa</span>
-            </div>
-            <ul id="eventLogList" class="event-log">
-              <li class="event-empty">Belum ada perintah atau peringatan tercatat.</li>
-            </ul>
           </section>
         </div>
       </div>
     </main>
 
-    <!-- In-Page Confirmation Dialog -->
+    <!-- In-Page iOS Confirmation Sheet -->
     <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
       <div class="modal-card">
-        <h3 id="confirmTitle">Hentikan sesi AFK</h3>
-        <p id="confirmDesc">Perangkat akan menyalakan layar kembali serta memulihkan resolusi, refresh rate, batas CPU, dan pengisian daya ke pengaturan semula.</p>
+        <h3 id="confirmTitle">Berhenti AFK?</h3>
+        <p>Layar HP akan menyala kembali dan semua pengaturan (CPU, layar, baterai) kembali ke normal.</p>
         <div class="modal-actions">
-          <button id="btnConfirmCancel" class="btn-secondary" type="button">Batal</button>
-          <button id="btnConfirmOk" class="btn-danger" type="button">Ya, Hentikan AFK</button>
+          <button id="btnConfirmCancel" class="btn-ios-sec" type="button">Batal</button>
+          <button id="btnConfirmOk" class="btn-ios-red" type="button">Ya, Berhenti</button>
         </div>
       </div>
     </div>
 
-    <!-- Toast feedback -->
     <div id="toastBar" class="toast hidden" role="status" aria-live="polite"></div>
   </div>
 

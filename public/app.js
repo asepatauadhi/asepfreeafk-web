@@ -7,6 +7,7 @@ const state = {
   liveStreaming: true,
   tapMode: false,
   soundEnabled: true,
+  detailsOpen: false,
   lastFrameSeq: 0,
   frameObjectUrl: null,
   latestTelemetry: null,
@@ -31,6 +32,9 @@ const els = {
   connectForm: document.getElementById("connectForm"),
   inputRoom: document.getElementById("inputRoom"),
   inputPin: document.getElementById("inputPin"),
+  btnTogglePw: document.getElementById("btnTogglePw"),
+  iconEyeOpen: document.getElementById("iconEyeOpen"),
+  iconEyeClosed: document.getElementById("iconEyeClosed"),
   connectError: document.getElementById("connectError"),
   btnConnect: document.getElementById("btnConnect"),
   relayOriginLabel: document.getElementById("relayOriginLabel"),
@@ -38,12 +42,15 @@ const els = {
   monitorView: document.getElementById("monitorView"),
   alertContainer: document.getElementById("alertContainer"),
   deviceNameLabel: document.getElementById("deviceNameLabel"),
+  deviceSubLabel: document.getElementById("deviceSubLabel"),
   roomTag: document.getElementById("roomTag"),
-  targetGameLabel: document.getElementById("targetGameLabel"),
+
+  valBattTemp: document.getElementById("valBattTemp"),
+  badgeTemp: document.getElementById("badgeTemp"),
+  valBattery: document.getElementById("valBattery"),
+  badgeBattery: document.getElementById("badgeBattery"),
+  valScreenStatus: document.getElementById("valScreenStatus"),
   uptimeLabel: document.getElementById("uptimeLabel"),
-  lastSeenLabel: document.getElementById("lastSeenLabel"),
-  screenStateTag: document.getElementById("screenStateTag"),
-  bypassStateTag: document.getElementById("bypassStateTag"),
 
   frameMetaLabel: document.getElementById("frameMetaLabel"),
   btnLiveToggle: document.getElementById("btnLiveToggle"),
@@ -55,37 +62,33 @@ const els = {
   btnSwitchBacklight: document.getElementById("btnSwitchBacklight"),
   screenStage: document.getElementById("screenStage"),
   screenEmpty: document.getElementById("screenEmpty"),
-  screenEmptyText: document.getElementById("screenEmptyText"),
   liveFrameImg: document.getElementById("liveFrameImg"),
   tapOverlay: document.getElementById("tapOverlay"),
   tapHelperLabel: document.getElementById("tapHelperLabel"),
-  btnSwipeUp: document.getElementById("btnSwipeUp"),
 
-  valBattTemp: document.getElementById("valBattTemp"),
-  subBattTemp: document.getElementById("subBattTemp"),
-  valCpuTemp: document.getElementById("valCpuTemp"),
-  subCpuCap: document.getElementById("subCpuCap"),
-  valBattery: document.getElementById("valBattery"),
-  subBattery: document.getElementById("subBattery"),
-  valGraphics: document.getElementById("valGraphics"),
-  subMemory: document.getElementById("subMemory"),
-
-  btnCmdScreenOff: document.getElementById("btnCmdScreenOff"),
-  btnCmdScreenOn: document.getElementById("btnCmdScreenOn"),
+  btnCmdToggleScreen: document.getElementById("btnCmdToggleScreen"),
+  labelToggleScreen: document.getElementById("labelToggleScreen"),
+  subToggleScreen: document.getElementById("subToggleScreen"),
   btnCmdBypass: document.getElementById("btnCmdBypass"),
   labelCmdBypass: document.getElementById("labelCmdBypass"),
-  btnCmdCool: document.getElementById("btnCmdCool"),
+  subCmdBypass: document.getElementById("subCmdBypass"),
   btnCmdRelaunch: document.getElementById("btnCmdRelaunch"),
   btnCmdStopAfk: document.getElementById("btnCmdStopAfk"),
 
+  btnToggleDetails: document.getElementById("btnToggleDetails"),
+  chevronDetails: document.getElementById("chevronDetails"),
+  detailsBody: document.getElementById("detailsBody"),
+  btnSwipeUp: document.getElementById("btnSwipeUp"),
+  btnCmdCool: document.getElementById("btnCmdCool"),
+  valCpuTemp: document.getElementById("valCpuTemp"),
+  valGraphics: document.getElementById("valGraphics"),
+  valMemory: document.getElementById("valMemory"),
   telemetryChart: document.getElementById("telemetryChart"),
   eventLogList: document.getElementById("eventLogList"),
-  ackCountLabel: document.getElementById("ackCountLabel"),
 
   confirmModal: document.getElementById("confirmModal"),
   btnConfirmCancel: document.getElementById("btnConfirmCancel"),
   btnConfirmOk: document.getElementById("btnConfirmOk"),
-
   toastBar: document.getElementById("toastBar"),
 };
 
@@ -94,9 +97,7 @@ function showToast(msg) {
   els.toastBar.textContent = msg;
   els.toastBar.classList.remove("hidden");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    els.toastBar.classList.add("hidden");
-  }, 3200);
+  toastTimer = setTimeout(() => els.toastBar.classList.add("hidden"), 2800);
 }
 
 function playAlertChime() {
@@ -111,13 +112,13 @@ function playAlertChime() {
     osc.frequency.setValueAtTime(740, ctx.currentTime);
     osc.frequency.setValueAtTime(587, ctx.currentTime + 0.14);
     gain.gain.setValueAtTime(0.08, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.36);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start();
-    osc.stop(ctx.currentTime + 0.36);
+    osc.stop(ctx.currentTime + 0.35);
   } catch {
-    // Ignore autoplay restriction before user interaction
+    // Ignore autoplay blocks
   }
 }
 
@@ -129,46 +130,28 @@ function setConnStatus(kind, label) {
 
 function formatDuration(ms) {
   if (!ms || ms < 0) return "00:00:00";
-  const totalSec = Math.floor(ms / 1000);
-  const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
-  const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
-  const s = String(totalSec % 60).padStart(2, "0");
+  const sec = Math.floor(ms / 1000);
+  const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+  const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+  const s = String(sec % 60).padStart(2, "0");
   return `${h}:${m}:${s}`;
 }
 
 function formatClock(ts) {
   if (!ts) return "--:--";
-  const d = new Date(ts);
-  return d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  return new Date(ts).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
 function formatAgo(ts, serverTime) {
   if (!ts) return "belum ada data";
-  const diffSec = Math.max(0, Math.round(((serverTime || Date.now()) - ts) / 1000));
-  if (diffSec < 3) return "baru saja";
-  if (diffSec < 60) return `${diffSec} detik lalu`;
-  const min = Math.floor(diffSec / 60);
-  return `${min} menit lalu`;
-}
-
-function formatScreenMode(mode) {
-  switch (mode) {
-    case "PANEL_OFF":
-      return "Panel Off";
-    case "BACKLIGHT_ZERO":
-      return "Backlight 0";
-    case "OLED_CURTAIN":
-      return "Tirai OLED";
-    default:
-      return mode || "Standar";
-  }
+  const diff = Math.max(0, Math.round(((serverTime || Date.now()) - ts) / 1000));
+  if (diff < 3) return "baru saja";
+  if (diff < 60) return `${diff} dtk lalu`;
+  return `${Math.floor(diff / 60)} mnt lalu`;
 }
 
 async function apiFetchState(passive = false) {
-  const q = new URLSearchParams({
-    room: state.room,
-    passive: passive ? "1" : "0",
-  });
+  const q = new URLSearchParams({ room: state.room, passive: passive ? "1" : "0" });
   const res = await fetch(`/api/view/state?${q.toString()}`, {
     method: "GET",
     headers: { "X-Room-Pin": state.pin },
@@ -176,7 +159,7 @@ async function apiFetchState(passive = false) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.ok) {
-    throw new Error(data.error || `Gagal mengambil status (${res.status})`);
+    throw new Error(data.error || `Gagal tersambung (${res.status})`);
   }
   return data;
 }
@@ -204,9 +187,7 @@ async function apiFetchFrame(seq) {
     els.screenEmpty.classList.add("hidden");
     state.lastFrameSeq = seq;
 
-    if (prevUrl) {
-      setTimeout(() => URL.revokeObjectURL(prevUrl), 500);
-    }
+    if (prevUrl) setTimeout(() => URL.revokeObjectURL(prevUrl), 500);
   } finally {
     state.inFlightFrame = false;
   }
@@ -225,23 +206,22 @@ async function sendCommand(type, payload = {}) {
       body: JSON.stringify({ type, payload }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.ok) {
-      throw new Error(data.error || "Perintah ditolak server");
-    }
-    const labelMap = {
-      SNAPSHOT: "Permintaan tangkapan layar dikirim",
-      SCREEN_OFF: "Perintah matikan layar dikirim",
-      SCREEN_ON: "Perintah nyalakan layar dikirim",
-      SET_SCREEN_MODE: "Perintah ubah mode layar dikirim",
-      TAP: "Sentuhan layar dikirim ke perangkat",
-      SWIPE: "Geser layar dikirim ke perangkat",
-      KEYEVENT: "Tombol navigasi dikirim",
-      TOGGLE_BYPASS: "Perintah charging bypass dikirim",
-      THERMAL_COOLDOWN: "Mode pendinginan ekstrem dikirim",
-      RELAUNCH_GAME: "Perintah buka ulang game dikirim",
-      STOP_AFK: "Perintah hentikan AFK dikirim",
+    if (!res.ok || !data.ok) throw new Error(data.error || "Perintah gagal");
+
+    const msgMap = {
+      SNAPSHOT: "Mengambil foto layar terbaru...",
+      SCREEN_OFF: "Mematikan layar HP...",
+      SCREEN_ON: "Menyalakan layar HP...",
+      SET_SCREEN_MODE: "Mengganti mode layar...",
+      TAP: "Sentuhan dikirim ke layar HP",
+      SWIPE: "Layar digeser",
+      KEYEVENT: "Tombol dikirim ke HP",
+      TOGGLE_BYPASS: "Mengatur bypass cas...",
+      THERMAL_COOLDOWN: "Pendinginan ekstrem diaktifkan",
+      RELAUNCH_GAME: "Membuka ulang game...",
+      STOP_AFK: "Menghentikan sesi AFK...",
     };
-    showToast(labelMap[type] || `Perintah ${type} dikirim`);
+    showToast(msgMap[type] || "Perintah dikirim");
     schedulePoll(1200);
   } catch (err) {
     showToast(err.message || "Gagal mengirim perintah");
@@ -249,34 +229,31 @@ async function sendCommand(type, payload = {}) {
 }
 
 function renderAlerts(t) {
-  const items = [];
+  const alerts = [];
   if (t.thermalAlert) {
-    items.push({
-      level: t.thermalAlertLevel === "CRITICAL" ? "danger" : "warn",
-      text: `Peringatan suhu tinggi: baterai ${t.batteryTempC.toFixed(1)}°C (batas ${t.thermalLimitC.toFixed(0)}°C). Pendinginan otomatis aktif.`,
+    alerts.push({
+      danger: t.thermalAlertLevel === "CRITICAL",
+      text: `HP mulai panas (${t.batteryTempC.toFixed(1)}°C). Pendingin otomatis sudah aktif.`,
     });
   }
   if (t.crashAlert || (t.afkActive && t.targetPackage && !t.targetForeground)) {
-    const name = t.targetAppName || t.targetPackage;
-    items.push({
-      level: "danger",
-      text: `Game target (${name}) terdeteksi tidak lagi di layar depan. Periksa layar atau tekan Buka Ulang Game.`,
+    alerts.push({
+      danger: true,
+      text: `Game ${t.targetAppName || t.targetPackage} terdeteksi keluar. Tekan Buka Ulang Game.`,
     });
   }
   if (t.batteryLevel > 0 && t.batteryLevel <= 15 && !t.isCharging) {
-    items.push({
-      level: "danger",
-      text: `Baterai kritis tersisa ${t.batteryLevel}% dan pengisi daya tidak terpasang.`,
+    alerts.push({
+      danger: true,
+      text: `Baterai tinggal ${t.batteryLevel}% dan tidak sedang dicas.`,
     });
   }
 
-  const sig = items.map((x) => x.text).join("|");
-  if (sig && sig !== state.lastAlertSignature) {
-    playAlertChime();
-  }
+  const sig = alerts.map((a) => a.text).join("|");
+  if (sig && sig !== state.lastAlertSignature) playAlertChime();
   state.lastAlertSignature = sig;
 
-  if (items.length === 0) {
+  if (alerts.length === 0) {
     els.alertContainer.classList.add("hidden");
     els.alertContainer.innerHTML = "";
     return;
@@ -284,10 +261,10 @@ function renderAlerts(t) {
 
   els.alertContainer.classList.remove("hidden");
   els.alertContainer.innerHTML = "";
-  for (const item of items) {
+  for (const a of alerts) {
     const div = document.createElement("div");
-    div.className = `alert-item ${item.level === "danger" ? "alert-danger" : ""}`;
-    div.textContent = item.text;
+    div.className = `alert-item ${a.danger ? "alert-danger" : ""}`;
+    div.textContent = a.text;
     els.alertContainer.appendChild(div);
   }
 }
@@ -301,7 +278,7 @@ function renderTelemetry(data) {
 
   if (!t) {
     setConnStatus("stale", "Menunggu HP");
-    els.deviceNameLabel.textContent = "Menunggu telemetri pertama";
+    els.deviceNameLabel.textContent = "Menunggu HP AFK";
     return;
   }
 
@@ -314,142 +291,132 @@ function renderTelemetry(data) {
     setConnStatus("offline", "HP Offline");
   }
 
-  els.deviceNameLabel.textContent = t.deviceName || "Perangkat Android";
+  els.deviceNameLabel.textContent = t.deviceName || "HP Android";
   els.roomTag.textContent = state.room;
+  const gameName = t.targetAppName || t.targetPackage || "Semua layar";
+  els.deviceSubLabel.textContent = `${gameName} · Update ${formatAgo(t.updatedAt, serverTime)}`;
 
-  if (t.targetAppName || t.targetPackage) {
-    const fgText = t.targetForeground ? "Aktif di layar" : "Keluar dari layar";
-    els.targetGameLabel.textContent = `${t.targetAppName || t.targetPackage} · ${fgText}`;
+  // 1. Temp tile
+  els.valBattTemp.textContent = `${t.batteryTempC.toFixed(1)}°C`;
+  if (t.batteryTempC >= t.thermalLimitC) {
+    els.badgeTemp.textContent = "Panas";
+    els.badgeTemp.className = "health-badge danger";
+  } else if (t.batteryTempC >= t.thermalLimitC - 4) {
+    els.badgeTemp.textContent = "Hangat";
+    els.badgeTemp.className = "health-badge warn";
   } else {
-    els.targetGameLabel.textContent = "Semua layar (tanpa kunci game)";
+    els.badgeTemp.textContent = "Adem";
+    els.badgeTemp.className = "health-badge good";
   }
 
-  els.lastSeenLabel.textContent = `Ping ${formatAgo(t.updatedAt, serverTime)}`;
+  // 2. Battery tile
+  els.valBattery.textContent = `${t.batteryLevel}%`;
+  if (t.chargeBypassActive) {
+    els.badgeBattery.textContent = "Cas Ditahan";
+    els.badgeBattery.className = "health-badge good";
+  } else if (t.isCharging) {
+    els.badgeBattery.textContent = "Mengisi";
+    els.badgeBattery.className = "health-badge";
+  } else if (t.batteryLevel <= 20) {
+    els.badgeBattery.textContent = "Rendah";
+    els.badgeBattery.className = "health-badge danger";
+  } else {
+    els.badgeBattery.textContent = "Baterai";
+    els.badgeBattery.className = "health-badge";
+  }
+
+  // 3. Screen & uptime tile
+  els.valScreenStatus.textContent = t.screenOff ? "Mati" : "Nyala";
   updateUptimeDisplay();
 
-  // Chips
-  els.screenStateTag.textContent = t.screenOff
-    ? `Layar Mati (${formatScreenMode(t.screenMode)})`
-    : "Layar Menyala";
-  els.screenStateTag.className = `state-chip ${t.screenOff ? "chip-good" : ""}`;
-
-  if (t.chargeBypassActive) {
-    els.bypassStateTag.textContent = `Bypass Cas Aktif (${t.chargeLimitPercent}%)`;
-    els.bypassStateTag.className = "state-chip chip-good";
-    els.labelCmdBypass.textContent = "Lanjutkan Cas Normal";
-  } else if (t.chargeBypassSupported) {
-    els.bypassStateTag.textContent = `Bypass Siaga (Batas ${t.chargeLimitPercent}%)`;
-    els.bypassStateTag.className = "state-chip";
-    els.labelCmdBypass.textContent = "Aktifkan Bypass Cas";
+  // Smart Screen Toggle button
+  if (t.screenOff) {
+    els.labelToggleScreen.textContent = "Nyalakan Layar";
+    els.subToggleScreen.textContent = "Layar sedang mati aman";
   } else {
-    els.bypassStateTag.textContent = "Bypass Tidak Didukung Kernel";
-    els.bypassStateTag.className = "state-chip";
-    els.labelCmdBypass.textContent = "Coba Bypass Cas";
+    els.labelToggleScreen.textContent = "Matikan Layar";
+    els.subToggleScreen.textContent = "Gelapkan layar HP biar dingin";
+  }
+
+  // Smart Bypass button
+  if (t.chargeBypassActive) {
+    els.labelCmdBypass.textContent = "Lanjutkan Cas Normal";
+    els.subCmdBypass.textContent = `Bypass aktif di batas ${t.chargeLimitPercent}%`;
+  } else {
+    els.labelCmdBypass.textContent = "Tahan Cas (Bypass)";
+    els.subCmdBypass.textContent = t.chargeBypassSupported
+      ? `Otomatis berhenti di ${t.chargeLimitPercent}%`
+      : "Coba tahan pengisian daya";
   }
 
   // Black frame helper
-  if (t.blackFrameDetected && t.screenOff && t.screenMode === "PANEL_OFF") {
-    els.blackFrameHint.classList.remove("hidden");
-  } else {
-    els.blackFrameHint.classList.add("hidden");
-  }
+  els.blackFrameHint.classList.toggle("hidden", !(t.blackFrameDetected && t.screenOff && t.screenMode === "PANEL_OFF"));
 
-  // Stats
-  els.valBattTemp.textContent = `${t.batteryTempC.toFixed(1)}°C`;
-  els.valBattTemp.className = "stat-value tabular " + (
-    t.batteryTempC >= t.thermalLimitC ? "temp-danger" :
-    t.batteryTempC >= t.thermalLimitC - 4 ? "temp-warn" : "temp-good"
-  );
-  els.subBattTemp.textContent = `Batas aman ${t.thermalLimitC.toFixed(0)}°C`;
-
+  // Collapsible details hardware values
   els.valCpuTemp.textContent = t.cpuTempC > 0 ? `${t.cpuTempC.toFixed(1)}°C` : "N/A";
-  els.subCpuCap.textContent = t.cpuCurFreqMhz > 0
-    ? `Batas ${t.cpuCapPercent}% · ${t.cpuCurFreqMhz} MHz`
-    : `Batas CPU ${t.cpuCapPercent}%`;
-
-  els.valBattery.textContent = `${t.batteryLevel}%`;
-  const chargeText = t.chargeBypassActive
-    ? "Bypass aktif (cas ditahan)"
-    : t.isCharging
-      ? "Sedang mengisi daya"
-      : "Menggunakan baterai";
-  els.subBattery.textContent = t.batteryCurrentMa !== 0
-    ? `${chargeText} · ${t.batteryCurrentMa} mA`
-    : chargeText;
-
   els.valGraphics.textContent = `${t.downscalePercent}% · ${t.refreshRateHz}Hz`;
-  els.subMemory.textContent = `RAM terpakai ${t.memoryUsedPct}%`;
+  els.valMemory.textContent = `${t.memoryUsedPct}%`;
 
-  // Frame meta
+  // Frame updates
   if (data.frameMeta && data.frameMeta.seq) {
     const kb = Math.round((data.frameMeta.sizeBytes || 0) / 1024);
-    const dims = data.frameMeta.width && data.frameMeta.height
-      ? `${data.frameMeta.width}×${data.frameMeta.height}`
-      : "";
-    els.frameMetaLabel.textContent = `Frame #${data.frameMeta.seq} · ${formatAgo(data.frameMeta.uploadedAt, serverTime)}${dims ? ` · ${dims}` : ""} · ${kb} KB`;
-
+    els.frameMetaLabel.textContent = `Diperbarui ${formatAgo(data.frameMeta.uploadedAt, serverTime)} · ${kb} KB`;
     if (data.frameMeta.seq !== state.lastFrameSeq) {
       apiFetchFrame(data.frameMeta.seq);
     }
   } else if (!state.liveStreaming) {
-    els.frameMetaLabel.textContent = "Stream dijeda untuk hemat baterai HP";
+    els.frameMetaLabel.textContent = "Live dijeda untuk hemat baterai HP";
   } else {
-    els.frameMetaLabel.textContent = "Menunggu frame pertama dari perangkat...";
+    els.frameMetaLabel.textContent = "Menunggu gambar pertama dari HP...";
   }
 
   renderAlerts(t);
-  renderChart(state.history);
+  if (state.detailsOpen) {
+    renderChart(state.history);
+  }
   renderLogs(state.acks, t.alerts || []);
 }
 
 function updateUptimeDisplay() {
   const t = state.latestTelemetry;
   if (!t || !t.afkActive || !t.afkStartedAt) {
-    els.uptimeLabel.textContent = "AFK Siaga";
+    els.uptimeLabel.textContent = "Siaga";
+    els.uptimeLabel.className = "health-badge tabular";
     return;
   }
-  els.uptimeLabel.textContent = `AFK ${formatDuration(Date.now() - t.afkStartedAt)}`;
+  els.uptimeLabel.textContent = formatDuration(Date.now() - t.afkStartedAt);
+  els.uptimeLabel.className = "health-badge good tabular";
 }
 
 function renderLogs(acks, alerts) {
   const merged = [];
   for (const a of acks) {
-    merged.push({
-      at: a.executedAt || 0,
-      text: `${a.type}: ${a.message || (a.ok ? "Berhasil" : "Gagal")}`,
-      isErr: !a.ok,
-    });
+    merged.push({ at: a.executedAt || 0, text: a.message || a.type, err: !a.ok });
   }
   for (const al of alerts) {
-    merged.push({
-      at: al.at || 0,
-      text: al.message,
-      isErr: al.level === "danger" || al.level === "warn",
-    });
+    merged.push({ at: al.at || 0, text: al.message, err: al.level !== "info" });
   }
   merged.sort((a, b) => b.at - a.at);
-  const top = merged.slice(0, 15);
+  const top = merged.slice(0, 10);
 
-  els.ackCountLabel.textContent = `${top.length} peristiwa`;
   els.eventLogList.innerHTML = "";
   if (top.length === 0) {
     const li = document.createElement("li");
     li.className = "event-empty";
-    li.textContent = "Belum ada perintah atau peringatan tercatat.";
+    li.textContent = "Belum ada aktivitas.";
     els.eventLogList.appendChild(li);
     return;
   }
-
   for (const item of top) {
     const li = document.createElement("li");
     li.className = "event-item";
-    const spanMsg = document.createElement("span");
-    spanMsg.className = `event-msg ${item.isErr ? "event-err" : ""}`;
-    spanMsg.textContent = item.text;
-    const spanTime = document.createElement("span");
-    spanTime.className = "event-time tabular";
-    spanTime.textContent = formatClock(item.at);
-    li.append(spanMsg, spanTime);
+    const msg = document.createElement("span");
+    msg.className = `event-msg ${item.err ? "event-err" : ""}`;
+    msg.textContent = item.text;
+    const tm = document.createElement("span");
+    tm.className = "event-time tabular";
+    tm.textContent = formatClock(item.at);
+    li.append(msg, tm);
     els.eventLogList.appendChild(li);
   }
 }
@@ -459,8 +426,8 @@ function renderChart(history) {
   if (!canvas) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const rect = canvas.getBoundingClientRect();
-  const w = Math.max(240, Math.floor(rect.width));
-  const h = 160;
+  const w = Math.max(220, Math.floor(rect.width));
+  const h = 140;
   if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
     canvas.width = w * dpr;
     canvas.height = h * dpr;
@@ -469,20 +436,18 @@ function renderChart(history) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
 
-  const pad = { top: 14, right: 12, bottom: 22, left: 34 };
+  const pad = { top: 12, right: 10, bottom: 20, left: 30 };
   const plotW = w - pad.left - pad.right;
   const plotH = h - pad.top - pad.bottom;
 
-  // Grid lines
   ctx.strokeStyle = "rgba(255,255,255,0.06)";
   ctx.lineWidth = 1;
-  ctx.font = "11px 'JetBrains Mono', monospace";
-  ctx.fillStyle = "#667080";
+  ctx.font = "11px -apple-system, Inter, sans-serif";
+  ctx.fillStyle = "#8e8e93";
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
 
-  const yMarks = [0, 25, 50, 75, 100];
-  for (const val of yMarks) {
+  for (const val of [0, 50, 100]) {
     const y = pad.top + plotH - (val / 100) * plotH;
     ctx.beginPath();
     ctx.moveTo(pad.left, y);
@@ -492,46 +457,35 @@ function renderChart(history) {
   }
 
   if (!history || history.length < 2) {
-    ctx.fillStyle = "#667080";
     ctx.textAlign = "center";
-    ctx.fillText("Mengumpulkan data tren suhu & baterai...", pad.left + plotW / 2, pad.top + plotH / 2);
+    ctx.fillText("Mengumpulkan data tren...", pad.left + plotW / 2, pad.top + plotH / 2);
     return;
   }
 
-  const drawSeries = (getter, minV, maxV, color) => {
+  const drawLine = (getter, minV, maxV, color) => {
     ctx.beginPath();
     ctx.strokeStyle = color;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.2;
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
     history.forEach((pt, idx) => {
       const x = pad.left + (idx / (history.length - 1)) * plotW;
-      const clamped = Math.max(minV, Math.min(maxV, getter(pt)));
-      const y = pad.top + plotH - ((clamped - minV) / (maxV - minV)) * plotH;
+      const v = Math.max(minV, Math.min(maxV, getter(pt)));
+      const y = pad.top + plotH - ((v - minV) / (maxV - minV)) * plotH;
       if (idx === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     });
     ctx.stroke();
   };
 
-  // Battery 0..100%
-  drawSeries((p) => Number(p.batt || 0), 0, 100, "#22c55e");
-  // Battery Temp mapped visually onto 0..60°C scale for crisp readability (shown in amber)
-  drawSeries((p) => Number(p.battTemp || 0), 15, 65, "#f59e0b");
-
-  // X timestamps
-  ctx.fillStyle = "#667080";
-  ctx.textAlign = "left";
-  ctx.fillText(formatClock(history[0].t), pad.left, h - 8);
-  ctx.textAlign = "right";
-  ctx.fillText(formatClock(history[history.length - 1].t), w - pad.right, h - 8);
+  drawLine((p) => Number(p.batt || 0), 0, 100, "#30d158");
+  drawLine((p) => Number(p.battTemp || 0), 15, 65, "#ff9f0a");
 }
 
 function schedulePoll(delayMs) {
   clearTimeout(state.pollTimer);
   if (!state.connected) return;
-  const fallback = state.liveStreaming ? 3000 : 8000;
-  state.pollTimer = setTimeout(runPollTick, delayMs ?? fallback);
+  state.pollTimer = setTimeout(runPollTick, delayMs ?? (state.liveStreaming ? 3000 : 8000));
 }
 
 async function runPollTick() {
@@ -548,8 +502,8 @@ async function runPollTick() {
   try {
     const data = await apiFetchState(!state.liveStreaming);
     renderTelemetry(data);
-  } catch (err) {
-    setConnStatus("offline", "Gagal tersambung");
+  } catch {
+    setConnStatus("offline", "Offline");
   } finally {
     state.inFlightState = false;
     schedulePoll();
@@ -557,12 +511,12 @@ async function runPollTick() {
 }
 
 async function connectSession(room, pin, silent = false) {
-  const cleanRoom = room.trim().toUpperCase();
+  const cleanRoom = room.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
   const cleanPin = pin.trim();
   els.connectError.classList.add("hidden");
 
   if (cleanRoom.length < 4 || cleanPin.length < 4) {
-    els.connectError.textContent = "Kode ruangan dan PIN minimal 4 karakter.";
+    els.connectError.textContent = "Kode room dan password minimal 4 karakter.";
     els.connectError.classList.remove("hidden");
     return;
   }
@@ -579,7 +533,7 @@ async function connectSession(room, pin, silent = false) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ room: cleanRoom, pin: cleanPin }));
     } catch {
-      // Ignore storage quota errors
+      // Ignore
     }
 
     els.connectView.classList.add("hidden");
@@ -590,12 +544,12 @@ async function connectSession(room, pin, silent = false) {
     clearInterval(state.uptimeTimer);
     state.uptimeTimer = setInterval(updateUptimeDisplay, 1000);
     schedulePoll(2500);
-    if (!silent) showToast(`Terhubung ke ruangan ${cleanRoom}`);
+    if (!silent) showToast(`Tersambung ke ${cleanRoom}`);
   } catch (err) {
     state.connected = false;
-    els.connectError.textContent = err.message || "Tidak dapat terhubung ke ruangan.";
+    els.connectError.textContent = err.message || "Tidak bisa masuk ke ruangan.";
     els.connectError.classList.remove("hidden");
-    setConnStatus("idle", "Belum terhubung");
+    setConnStatus("idle", "Siaga");
   } finally {
     els.btnConnect.disabled = false;
   }
@@ -617,7 +571,7 @@ function disconnectSession() {
   els.monitorView.classList.add("hidden");
   els.connectView.classList.remove("hidden");
   els.btnDisconnect.classList.add("hidden");
-  setConnStatus("idle", "Belum terhubung");
+  setConnStatus("idle", "Siaga");
   try {
     localStorage.removeItem(STORAGE_KEY);
   } catch {
@@ -642,7 +596,6 @@ function handleScreenTap(event) {
   const xNorm = Number((clickX / imgRect.width).toFixed(4));
   const yNorm = Number((clickY / imgRect.height).toFixed(4));
 
-  // Visual marker relative to stage
   const stageRect = els.screenStage.getBoundingClientRect();
   const marker = document.createElement("div");
   marker.className = "tap-marker";
@@ -651,7 +604,7 @@ function handleScreenTap(event) {
   els.tapOverlay.classList.remove("hidden");
   els.tapOverlay.appendChild(marker);
   requestAnimationFrame(() => marker.classList.add("expand"));
-  setTimeout(() => marker.remove(), 420);
+  setTimeout(() => marker.remove(), 400);
 
   sendCommand("TAP", { xNorm, yNorm });
 }
@@ -664,6 +617,13 @@ function wireEvents() {
     connectSession(els.inputRoom.value, els.inputPin.value);
   });
 
+  els.btnTogglePw.addEventListener("click", () => {
+    const isPw = els.inputPin.type === "password";
+    els.inputPin.type = isPw ? "text" : "password";
+    els.iconEyeOpen.classList.toggle("hidden", isPw);
+    els.iconEyeClosed.classList.toggle("hidden", !isPw);
+  });
+
   els.btnDisconnect.addEventListener("click", disconnectSession);
 
   els.btnSoundToggle.addEventListener("click", () => {
@@ -671,15 +631,15 @@ function wireEvents() {
     els.btnSoundToggle.setAttribute("aria-pressed", String(state.soundEnabled));
     els.iconSoundOn.classList.toggle("hidden", !state.soundEnabled);
     els.iconSoundOff.classList.toggle("hidden", state.soundEnabled);
-    showToast(state.soundEnabled ? "Suara peringatan aktif" : "Suara peringatan dibisukan");
+    showToast(state.soundEnabled ? "Suara peringatan aktif" : "Suara dibisukan");
   });
 
   els.btnLiveToggle.addEventListener("click", () => {
     state.liveStreaming = !state.liveStreaming;
     els.btnLiveToggle.classList.toggle("active", state.liveStreaming);
     els.btnLiveToggle.setAttribute("aria-pressed", String(state.liveStreaming));
-    els.liveToggleText.textContent = state.liveStreaming ? "Live aktif" : "Live dijeda";
-    showToast(state.liveStreaming ? "Stream layar dilanjutkan" : "Stream layar dijeda (hemat baterai HP)");
+    els.liveToggleText.textContent = state.liveStreaming ? "Live" : "Dijeda";
+    showToast(state.liveStreaming ? "Live dilanjutkan" : "Live dijeda (hemat baterai)");
     schedulePoll(300);
   });
 
@@ -691,8 +651,8 @@ function wireEvents() {
     els.btnTapMode.setAttribute("aria-pressed", String(state.tapMode));
     els.screenStage.classList.toggle("tap-ready", state.tapMode);
     els.tapHelperLabel.textContent = state.tapMode
-      ? "Mode sentuh aktif: klik titik mana saja pada gambar layar untuk mengetuk HP."
-      : "Aktifkan \"Sentuh layar\" lalu klik titik mana saja pada gambar untuk mengirim tap root ke HP.";
+      ? "Mode sentuh aktif: ketuk titik mana saja pada layar di atas."
+      : "Ketuk \"Sentuh Layar\" kalau ingin menekan tombol di layar game dari sini.";
   });
 
   els.screenStage.addEventListener("click", handleScreenTap);
@@ -709,51 +669,54 @@ function wireEvents() {
     sendCommand("SET_SCREEN_MODE", { mode: "BACKLIGHT_ZERO" });
   });
 
-  document.querySelectorAll(".btn-key[data-key]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      sendCommand("KEYEVENT", { keyCode: Number(btn.dataset.key) });
-    });
+  els.btnCmdToggleScreen.addEventListener("click", () => {
+    const isOff = Boolean(state.latestTelemetry && state.latestTelemetry.screenOff);
+    sendCommand(isOff ? "SCREEN_ON" : "SCREEN_OFF");
   });
 
-  els.btnSwipeUp.addEventListener("click", () => {
-    sendCommand("SWIPE", { x1Norm: 0.5, y1Norm: 0.65, x2Norm: 0.5, y2Norm: 0.35, durationMs: 260 });
-  });
-
-  els.btnCmdScreenOff.addEventListener("click", () => sendCommand("SCREEN_OFF"));
-  els.btnCmdScreenOn.addEventListener("click", () => sendCommand("SCREEN_ON"));
   els.btnCmdBypass.addEventListener("click", () => {
     const nextEnabled = !(state.latestTelemetry && state.latestTelemetry.chargeBypassActive);
     sendCommand("TOGGLE_BYPASS", { enabled: nextEnabled });
   });
-  els.btnCmdCool.addEventListener("click", () => sendCommand("THERMAL_COOLDOWN"));
-  els.btnCmdRelaunch.addEventListener("click", () => sendCommand("RELAUNCH_GAME"));
 
-  els.btnCmdStopAfk.addEventListener("click", () => {
-    els.confirmModal.classList.remove("hidden");
-  });
-  els.btnConfirmCancel.addEventListener("click", () => {
-    els.confirmModal.classList.add("hidden");
-  });
+  els.btnCmdRelaunch.addEventListener("click", () => sendCommand("RELAUNCH_GAME"));
+  els.btnCmdStopAfk.addEventListener("click", () => els.confirmModal.classList.remove("hidden"));
+  els.btnConfirmCancel.addEventListener("click", () => els.confirmModal.classList.add("hidden"));
   els.btnConfirmOk.addEventListener("click", () => {
     els.confirmModal.classList.add("hidden");
     sendCommand("STOP_AFK");
   });
 
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && state.connected) {
-      schedulePoll(200);
+  els.btnToggleDetails.addEventListener("click", () => {
+    state.detailsOpen = !state.detailsOpen;
+    els.btnToggleDetails.setAttribute("aria-expanded", String(state.detailsOpen));
+    els.chevronDetails.classList.toggle("open", state.detailsOpen);
+    els.detailsBody.classList.toggle("hidden", !state.detailsOpen);
+    if (state.detailsOpen) {
+      requestAnimationFrame(() => renderChart(state.history));
     }
   });
 
+  document.querySelectorAll(".key-pill[data-key]").forEach((btn) => {
+    btn.addEventListener("click", () => sendCommand("KEYEVENT", { keyCode: Number(btn.dataset.key) }));
+  });
+  els.btnSwipeUp.addEventListener("click", () => {
+    sendCommand("SWIPE", { x1Norm: 0.5, y1Norm: 0.65, x2Norm: 0.5, y2Norm: 0.35, durationMs: 260 });
+  });
+  els.btnCmdCool.addEventListener("click", () => sendCommand("THERMAL_COOLDOWN"));
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && state.connected) schedulePoll(200);
+  });
+
   window.addEventListener("resize", () => {
-    if (state.connected && state.history.length > 0) {
+    if (state.connected && state.detailsOpen && state.history.length > 0) {
       renderChart(state.history);
     }
   });
 }
 
 function bootstrapSession() {
-  // 1. Check URL hash: #room=AFK-1234&pin=882910
   if (window.location.hash && window.location.hash.length > 1) {
     const params = new URLSearchParams(window.location.hash.slice(1));
     const room = params.get("room");
@@ -765,8 +728,6 @@ function bootstrapSession() {
       return;
     }
   }
-
-  // 2. Check saved session
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
     if (saved && saved.room && saved.pin) {
@@ -775,7 +736,7 @@ function bootstrapSession() {
       connectSession(saved.room, saved.pin, true);
     }
   } catch {
-    // Ignore invalid JSON
+    // Ignore
   }
 }
 
